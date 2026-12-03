@@ -7,6 +7,7 @@ import {
   SOLD_OUT,
 } from './errors.js';
 import { createId } from './ids.js';
+import { createWaitlistQueue } from './waitlistQueue.js';
 
 function assertItemId(itemId) {
   if (typeof itemId !== 'string' || itemId.length === 0) {
@@ -41,6 +42,16 @@ export function createInventory(items) {
   }
 
   const bookingsById = new Map();
+  const waitlist = createWaitlistQueue();
+
+  function createBooking(itemId, personId) {
+    const booking = { id: createId(), itemId, status: 'active' };
+    if (personId !== undefined) {
+      booking.personId = personId;
+    }
+    bookingsById.set(booking.id, booking);
+    return booking;
+  }
 
   function getStock(itemId) {
     assertItemId(itemId);
@@ -57,9 +68,17 @@ export function createInventory(items) {
     }
 
     stockByItemId.set(itemId, stock - 1);
-    const booking = { id: createId(), itemId, status: 'active' };
-    bookingsById.set(booking.id, booking);
-    return { ...booking };
+    return { ...createBooking(itemId) };
+  }
+
+  function joinWaitlist(itemId, personId) {
+    getStock(itemId);
+    return waitlist.join(itemId, personId);
+  }
+
+  function leaveWaitlist(itemId, personId) {
+    getStock(itemId);
+    return waitlist.leave(itemId, personId);
   }
 
   function cancel(bookingId) {
@@ -79,9 +98,17 @@ export function createInventory(items) {
     }
 
     booking.status = 'cancelled';
-    stockByItemId.set(booking.itemId, stockByItemId.get(booking.itemId) + 1);
-    return { ...booking };
+    const releasedStock = stockByItemId.get(booking.itemId) + 1;
+    const promotedPersonId = waitlist.promote(booking.itemId);
+    let promotedBooking = null;
+    if (promotedPersonId === null) {
+      stockByItemId.set(booking.itemId, releasedStock);
+    } else {
+      promotedBooking = createBooking(booking.itemId, promotedPersonId);
+      stockByItemId.set(booking.itemId, releasedStock - 1);
+    }
+    return { ...booking, promotedBooking: promotedBooking ? { ...promotedBooking } : null };
   }
 
-  return { book, cancel, getStock };
+  return { book, cancel, getStock, joinWaitlist, leaveWaitlist };
 }
