@@ -1,0 +1,87 @@
+import {
+  BOOKING_ALREADY_CANCELLED,
+  BOOKING_NOT_FOUND,
+  DomainError,
+  INVALID_ARGUMENT,
+  ITEM_NOT_FOUND,
+  SOLD_OUT,
+} from './errors.js';
+import { createId } from './ids.js';
+
+function assertItemId(itemId) {
+  if (typeof itemId !== 'string' || itemId.length === 0) {
+    throw new DomainError(INVALID_ARGUMENT, 'Item ID must be a non-empty string');
+  }
+}
+
+function assertStock(stock) {
+  if (!Number.isSafeInteger(stock) || stock < 0) {
+    throw new DomainError(INVALID_ARGUMENT, 'Stock must be a non-negative safe integer');
+  }
+}
+
+export function createInventory(items) {
+  if (!Array.isArray(items)) {
+    throw new DomainError(INVALID_ARGUMENT, 'Items must be an array');
+  }
+
+  const stockByItemId = new Map();
+  for (const item of items) {
+    if (item === null || typeof item !== 'object') {
+      throw new DomainError(INVALID_ARGUMENT, 'Each item must be an object');
+    }
+
+    assertItemId(item.id);
+    assertStock(item.stock);
+    if (stockByItemId.has(item.id)) {
+      throw new DomainError(INVALID_ARGUMENT, `Duplicate item ID: ${item.id}`);
+    }
+
+    stockByItemId.set(item.id, item.stock);
+  }
+
+  const bookingsById = new Map();
+
+  function getStock(itemId) {
+    assertItemId(itemId);
+    if (!stockByItemId.has(itemId)) {
+      throw new DomainError(ITEM_NOT_FOUND, `Item not found: ${itemId}`);
+    }
+    return stockByItemId.get(itemId);
+  }
+
+  function book(itemId) {
+    const stock = getStock(itemId);
+    if (stock === 0) {
+      throw new DomainError(SOLD_OUT, `Item is sold out: ${itemId}`);
+    }
+
+    stockByItemId.set(itemId, stock - 1);
+    const booking = { id: createId(), itemId, status: 'active' };
+    bookingsById.set(booking.id, booking);
+    return { ...booking };
+  }
+
+  function cancel(bookingId) {
+    if (typeof bookingId !== 'string' || bookingId.length === 0) {
+      throw new DomainError(INVALID_ARGUMENT, 'Booking ID must be a non-empty string');
+    }
+
+    const booking = bookingsById.get(bookingId);
+    if (!booking) {
+      throw new DomainError(BOOKING_NOT_FOUND, `Booking not found: ${bookingId}`);
+    }
+    if (booking.status === 'cancelled') {
+      throw new DomainError(
+        BOOKING_ALREADY_CANCELLED,
+        `Booking has already been cancelled: ${bookingId}`,
+      );
+    }
+
+    booking.status = 'cancelled';
+    stockByItemId.set(booking.itemId, stockByItemId.get(booking.itemId) + 1);
+    return { ...booking };
+  }
+
+  return { book, cancel, getStock };
+}
