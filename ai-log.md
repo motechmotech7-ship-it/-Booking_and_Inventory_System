@@ -419,3 +419,12 @@ size	lookups	Array.find	Map.get	Map speedup
 10000	100	563.049 µs	0.058 µs	9707.7x
 50000	100	3553.034 µs	0.055 µs	64600.6x
 ```
+
+### 2026-12-03: build-5: Demo and health server
+**Prompt:** Add a demo for booking, SOLD_OUT, waitlist join, cancellation, and promotion. Add a built-in HTTP server with GET /health, a start script, and an async fetch health-check script.
+
+**AI output (summary):** Added a demo that calls the domain API, a Node HTTP server returning JSON health status, and a fetch-based health-check script. Added npm scripts for demo, start, and check-health.
+
+**What we accepted / changed / rejected, and why:** Accepted the built-in-only implementation. The server also returns clear 404/405 responses for unsupported paths/methods, validates the configured port, and can be imported without starting the listener.
+
+**Verified by:** `npm run demo` showed successful bookings, the expected SOLD_OUT error, waitlist join, cancellation, and promotion. `npm start` listened on port 38147; GET /health returned HTTP 200 with `{"status":"ok"}`, POST /health returned 405, and an unknown route returned 404. `npm run check-health` printed `{"status":"ok"}`. `npm test` passed all 14 tests. `npm run benchmark` also completed successfully.
