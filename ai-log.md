@@ -393,3 +393,12 @@ Start with Phase 0 now.
 **What we accepted / changed / rejected, and why:** Accepted the queue and integration. Duplicate joins for the same item return false; leaving a non-member returns false; promoting an empty queue returns null. A cancellation result carries the promoted booking or null.
 
 **Verified by:** Node smoke checks passed for FIFO order, duplicate joins, leaving, empty queues, successive cancellation promotion, and sold-out behavior. Both changed domain modules passed `node --check`.
+
+### 2026-12-03: build-3: Domain and waitlist tests
+**Prompt:** Add `node:test` coverage for inventory, waitlist, and the specified edge cases; set `npm test` to `node --test` and run the tests.
+
+**AI output (summary):** Added tests for booking and cancellation rules, inventory validation, FIFO queue operations, and promotion integration. Updated the package test script to use Node's built-in test runner.
+
+**What we accepted / changed / rejected, and why:** Accepted the tests and test script. Tests use Node built-ins only and verify error codes and resulting stock/queue behavior.
+
+**Verified by:** `npm test` passed all 14 tests (0 failures) on Node v24.21.0.
