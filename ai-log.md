@@ -375,3 +375,21 @@ smallest fix, and wait for my go-ahead. Known issues: "command not found: node"
 
 Start with Phase 0 now.
 ```
+
+### 2026-12-03: build-1: Domain foundation
+**Prompt:** Implement the domain foundation: errors, ID generation, inventory booking, cancellation, and stock rules.
+
+**AI output (summary):** Added domain error codes and a shared error type, UUID generation with Node's built-in crypto module, and inventory operations for booking and cancellation. Inventory validates its initial items and uses a Map for booking lookup.
+
+**What we accepted / changed / rejected, and why:** Accepted the domain implementation. Booking consumes one unit; cancellation restores it. Invalid arguments, missing items/bookings, sold-out stock, and repeated cancellations produce explicit domain errors. No external packages or I/O were added.
+
+**Verified by:** Node smoke checks passed for booking, sold-out behavior, cancellation, restored stock, missing items, repeated cancellation, and invalid stock.
+
+### 2026-12-03: build-2: FIFO waitlist promotion
+**Prompt:** Implement waitlist join, leave, FIFO promotion on release, duplicate-join prevention, empty-queue handling, and integrate promotion with inventory cancellation.
+
+**AI output (summary):** Added a per-item FIFO waitlist queue. Inventory exposes waitlist join/leave operations and creates an active booking for the next person when a cancellation releases stock.
+
+**What we accepted / changed / rejected, and why:** Accepted the queue and integration. Duplicate joins for the same item return false; leaving a non-member returns false; promoting an empty queue returns null. A cancellation result carries the promoted booking or null.
+
+**Verified by:** Node smoke checks passed for FIFO order, duplicate joins, leaving, empty queues, successive cancellation promotion, and sold-out behavior. Both changed domain modules passed `node --check`.
