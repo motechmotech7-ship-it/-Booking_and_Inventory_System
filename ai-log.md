@@ -402,3 +402,20 @@ Start with Phase 0 now.
 **What we accepted / changed / rejected, and why:** Accepted the tests and test script. Tests use Node built-ins only and verify error codes and resulting stock/queue behavior.
 
 **Verified by:** `npm test` passed all 14 tests (0 failures) on Node v24.21.0.
+
+### 2026-12-03: build-4: Booking lookup benchmark
+**Prompt:** Ensure bookings are stored in a Map and compare `Array.find` with `Map.get` at several data sizes. Run `npm run benchmark` and explain the measured results.
+
+**AI output (summary):** Booking records are stored in a Map keyed by booking ID. Added a Node built-in benchmark for array and map lookup at several sizes and an npm benchmark script.
+
+**What we accepted / changed / rejected, and why:** Accepted the benchmark and script. The benchmark searches for the last array entry to measure a full `Array.find` scan, validates both lookup results, and reports median timings across repeated runs.
+
+**Verified by:** `npm run benchmark` completed on Node v24.21.0:
+```text
+Lookup benchmark (median microseconds per lookup; target is last in array)
+size	lookups	Array.find	Map.get	Map speedup
+100	5000	5.833 µs	0.038 µs	152.6x
+1000	500	25.873 µs	0.036 µs	714.7x
+10000	100	563.049 µs	0.058 µs	9707.7x
+50000	100	3553.034 µs	0.055 µs	64600.6x
+```
