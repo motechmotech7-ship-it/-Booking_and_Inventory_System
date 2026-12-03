@@ -428,3 +428,12 @@ size	lookups	Array.find	Map.get	Map speedup
 **What we accepted / changed / rejected, and why:** Accepted the built-in-only implementation. The server also returns clear 404/405 responses for unsupported paths/methods, validates the configured port, and can be imported without starting the listener.
 
 **Verified by:** `npm run demo` showed successful bookings, the expected SOLD_OUT error, waitlist join, cancellation, and promotion. `npm start` listened on port 38147; GET /health returned HTTP 200 with `{"status":"ok"}`, POST /health returned 405, and an unknown route returned 404. `npm run check-health` printed `{"status":"ok"}`. `npm test` passed all 14 tests. `npm run benchmark` also completed successfully.
+
+### 2026-12-03: build-6: Final review and run guide
+**Prompt:** Review the full project against its user stories and architecture rules. Add a README run guide and verify tests, demo, benchmark, and server start.
+
+**AI output (summary):** Added a README with setup/run commands, ignored the local `.env`, added HTTP endpoint tests, and documented milestones and user stories derived from the master prompt. Moved the existing AI log into `docs/` to match the required layout. Reviewing all project files confirmed the domain is separate from the server and scripts, booking lookup is Map-based, and only Node built-ins are used.
+
+**What we accepted / changed / rejected, and why:** Added the missing README and `.env` ignore rule. Added automated checks for the health route and its 404/405 responses. The initial workspace did not include milestones or user-story documents; the user stories were derived from the master prompt and no requirements were invented for missing documents.
+
+**Verified by:** `npm test` passed all 15 tests; `npm run demo` completed the booking/SOLD_OUT/waitlist/promotion story; `npm run benchmark` completed for all four sizes; `npm start` listened on port 38148 and GET /health returned HTTP 200 with `{"status":"ok"}`; `npm run check-health` printed `{"status":"ok"}`. `git check-ignore .env` confirmed the local environment file is ignored.
