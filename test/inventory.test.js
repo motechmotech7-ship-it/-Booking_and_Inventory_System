@@ -112,3 +112,21 @@ test('separate items have independent stock and waitlists', () => {
   assert.equal(inventory.getStock('item-1'), 0);
   assert.equal(inventory.getStock('item-2'), 1);
 });
+
+test('inventory snapshots restore bookings and preserve FIFO waitlist order', () => {
+  const inventory = createInventory([
+    { id: 'item-1', name: 'Camera', category: 'Photo', stock: 1 },
+  ]);
+  const booking = inventory.book('item-1', 'owner');
+  inventory.joinWaitlist('item-1', 'first');
+  inventory.joinWaitlist('item-1', 'second');
+  const snapshot = inventory.exportState();
+  const restored = createInventory(snapshot.items, snapshot);
+
+  assert.equal(restored.getStock('item-1'), 0);
+  assert.equal(restored.isWaitlisted('item-1', 'first'), true);
+  assert.equal(restored.getBookings()[0].id, booking.id);
+  const firstPromotion = restored.cancel(booking.id).promotedBooking;
+  assert.equal(firstPromotion.personId, 'first');
+  assert.equal(restored.cancel(firstPromotion.id).promotedBooking.personId, 'second');
+});

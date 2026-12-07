@@ -260,17 +260,19 @@ git checkout -b build-N+1
 ## Entry template (copy for every new prompt)
 
 ```
-### <date>: <build-N>: <short title>
-**Prompt:**
-<exact prompt used>
+### <date> | Build <N> | <short title>
 
-**AI output (summary):**
-<what it suggested>
+**What I asked:**
+<the exact prompt you sent>
 
-**What we accepted / changed / rejected, and why:**
-<your own reasoning>
+**What came back:**
+<short summary of the AI's answer or code>
 
-**Verified by:** (tests passed / ran demo / ran benchmark / teammate review)
+**What was wrong with it (or "nothing") and what I changed:**
+<your own review: the bug or bad assumption, how you found it, how you fixed it,
+and what you told the AI about why it was wrong>
+
+**How I verified it:** <npm run demo / npm test / manual steps>
 ```
 
 ---
@@ -437,3 +439,19 @@ size	lookups	Array.find	Map.get	Map speedup
 **What we accepted / changed / rejected, and why:** Added the missing README and `.env` ignore rule. Added automated checks for the health route and its 404/405 responses. The initial workspace did not include milestones or user-story documents; the user stories were derived from the master prompt and no requirements were invented for missing documents.
 
 **Verified by:** `npm test` passed all 15 tests; `npm run demo` completed the booking/SOLD_OUT/waitlist/promotion story; `npm run benchmark` completed for all four sizes; `npm start` listened on port 38148 and GET /health returned HTTP 200 with `{"status":"ok"}`; `npm run check-health` printed `{"status":"ok"}`. `git check-ignore .env` confirmed the local environment file is ignored.
+
+### 2026-12-06 | Build 1 | Booking refuses when seats run short
+
+**What I asked:**
+"Fix inventory.js so booking is refused when seats left is less than the requested
+quantity; throw SOLD_OUT; keep src/domain free of I/O."
+
+**What came back:**
+A `book()` method that checked `seatsLeft > 0` and subtracted the quantity.
+
+**What was wrong with it and what I changed:**
+It allowed booking 2 seats when only 1 was left, because it checked `> 0` instead
+of `>= quantity`. I changed the check and told the AI why. The demo now refuses
+Bayo's request.
+
+**How I verified it:** Ran `npm run demo`; Bayo's request for 2 of 1 prints `SOLD_OUT`.

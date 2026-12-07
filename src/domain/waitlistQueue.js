@@ -74,5 +74,15 @@ export function createWaitlistQueue() {
     return personId;
   }
 
-  return { join, leave, promote, size: (itemId) => getQueue(itemId).length };
+  function has(itemId, personId) {
+    assertIdentifier(itemId, 'Item ID');
+    assertIdentifier(personId, 'Person ID');
+    return peopleByItemId.get(itemId)?.has(personId) ?? false;
+  }
+
+  function getEntries() {
+    return Array.from(queuesByItemId, ([itemId, queue]) => [itemId, [...queue]]);
+  }
+
+  return { join, leave, promote, has, getEntries, size: (itemId) => getQueue(itemId).length };
 }
