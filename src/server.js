@@ -327,8 +327,9 @@ async function startServer() {
     throw new Error('PORT must be an integer between 0 and 65535');
   }
 
-  const dataPath = resolve(dirname(fileURLToPath(import.meta.url)), '../data/inventory.json');
-  const store = createFileInventoryStore(dataPath);
+  const dataPath = process.env.INVENTORY_PATH
+    ?? resolve(dirname(fileURLToPath(import.meta.url)), '../data/inventory.json');
+  const store = createFileInventoryStore(resolve(dataPath));
   const state = await store.load();
   const dbPath = process.env.DB_PATH
     ?? resolve(dirname(fileURLToPath(import.meta.url)), '../data/ticketing.sqlite');

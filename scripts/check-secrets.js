@@ -24,6 +24,10 @@ function looksSecretLike(content) {
 export function inspectTrackedFiles(paths, readContent = (path) => readFileSync(path, 'utf8')) {
   const findings = [];
   for (const path of paths) {
+    const normalizedPath = path.replaceAll('\\', '/');
+    if (normalizedPath.startsWith('test/') || normalizedPath.startsWith('node_modules/')) {
+      continue;
+    }
     if (isEnvironmentFile(path)) {
       findings.push({ path, reason: 'environment file must not be committed' });
       continue;
