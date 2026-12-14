@@ -1,0 +1,24 @@
+export const INVALID_ARGUMENT = 'INVALID_ARGUMENT';
+export const ITEM_NOT_FOUND = 'ITEM_NOT_FOUND';
+export const SOLD_OUT = 'SOLD_OUT';
+export const BOOKING_NOT_FOUND = 'BOOKING_NOT_FOUND';
+export const BOOKING_ALREADY_CANCELLED = 'BOOKING_ALREADY_CANCELLED';
+export const INVALID_STATE_TRANSITION = 'INVALID_STATE_TRANSITION';
+export const EVENT_NOT_FOUND = 'EVENT_NOT_FOUND';
+export const TICKET_TIER_NOT_FOUND = 'TICKET_TIER_NOT_FOUND';
+export const PAYMENT_FAILED = 'PAYMENT_FAILED';
+export const PAYMENT_AMOUNT_MISMATCH = 'PAYMENT_AMOUNT_MISMATCH';
+export const INVALID_CREDENTIALS = 'INVALID_CREDENTIALS';
+export const EMAIL_ALREADY_REGISTERED = 'EMAIL_ALREADY_REGISTERED';
+export const AUTHENTICATION_REQUIRED = 'AUTHENTICATION_REQUIRED';
+export const FORBIDDEN = 'FORBIDDEN';
+export const ALREADY_WAITLISTED = 'ALREADY_WAITLISTED';
+export const WAITLIST_OFFER_EXPIRED = 'WAITLIST_OFFER_EXPIRED';
+
+export class DomainError extends Error {
+  constructor(code, message) {
+    super(message);
+    this.name = 'DomainError';
+    this.code = code;
+  }
+}

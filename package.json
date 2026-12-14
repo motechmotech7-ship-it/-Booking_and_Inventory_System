@@ -1,0 +1,21 @@
+{
+  "$schema": "https://json.schemastore.org/package",
+  "name": "project-dsa",
+  "version": "1.0.0",
+  "description": "",
+  "license": "ISC",
+  "author": "",
+  "engines": {
+    "node": ">=22.13.0"
+  },
+  "type": "module",
+  "main": "index.js",
+  "scripts": {
+    "build": "node scripts/check-secrets.js",
+    "test": "node --test",
+    "benchmark": "node scripts/benchmark-lookup.js",
+    "demo": "node scripts/demo.js",
+    "start": "node src/server.js",
+    "check-health": "node scripts/check-health.js"
+  }
+}
