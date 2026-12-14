@@ -9,7 +9,7 @@
     "node": ">=22.13.0"
   },
   "type": "module",
-  "main": "index.ks",
+  "main": "index.js",
   "scripts": {
     "build": "node scripts/check-secrets.js",
     "test": "node --test",
