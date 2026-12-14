@@ -51,6 +51,7 @@ CREATE TABLE IF NOT EXISTS bookings (
   status TEXT NOT NULL,
   expires_at TEXT,
   promoted_booking TEXT,
+  checked_in_at TEXT,
   FOREIGN KEY (event_id) REFERENCES events(id) ON DELETE CASCADE,
   FOREIGN KEY (ticket_tier_id) REFERENCES ticket_tiers(id)
 );

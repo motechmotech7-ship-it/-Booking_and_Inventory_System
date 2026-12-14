@@ -73,6 +73,12 @@ test('authorization scopes organizer, attendee, and staff actions to their own d
   const tierB = await createTier(organizerB, eventB);
   const bookingA = await createPaidBooking(attendeeA, eventA, tierA);
   const bookingB = await createPaidBooking(attendeeB, eventB, tierB);
+  const attendeeBTickets = await request('GET', `/attendees/${attendeeB.user.id}/tickets`, {
+    token: attendeeB.token,
+  });
+  assert.equal(attendeeBTickets.status, 200);
+  const qrPayloadB = (await attendeeBTickets.json()).tickets[0].qrPayload;
+  assert.ok(qrPayloadB);
 
   assert.equal((await request('PATCH', `/events/${eventA.id}`, {
     body: { title: 'Unauthenticated edit' },
@@ -111,7 +117,10 @@ test('authorization scopes organizer, attendee, and staff actions to their own d
     token: attendeeA.token,
   });
   assert.equal(ownTickets.status, 200);
-  assert.deepEqual((await ownTickets.json()).tickets.map(({ bookingId }) => bookingId), [bookingA.id]);
+  const ownTicketPayload = await ownTickets.json();
+  assert.deepEqual(ownTicketPayload.tickets.map(({ bookingId }) => bookingId), [bookingA.id]);
+  const qrPayloadA = ownTicketPayload.tickets[0].qrPayload;
+  assert.ok(qrPayloadA);
   const attendeeOwnedBooking = await request('POST', `/events/${eventA.id}/bookings`, {
     token: attendeeA.token,
     body: { attendeeId: attendeeB.user.id, ticketTierId: tierA.id, quantity: 1 },
@@ -145,19 +154,19 @@ test('authorization scopes organizer, attendee, and staff actions to their own d
     token: organizerB.token,
   })).status, 403);
   assert.equal((await request('POST', `/events/${eventA.id}/scan`, {
-    body: { bookingId: bookingA.id },
+    body: { qrPayload: qrPayloadA },
   })).status, 401);
   assert.equal((await request('POST', `/events/${eventA.id}/scan`, {
     token: staffB.token,
-    body: { bookingId: bookingA.id },
+    body: { qrPayload: qrPayloadA },
   })).status, 403);
   assert.equal((await request('POST', `/events/${eventB.id}/scan`, {
     token: staffA.token,
-    body: { bookingId: bookingB.id },
+    body: { qrPayload: qrPayloadB },
   })).status, 403);
   assert.equal((await request('POST', `/events/${eventA.id}/scan`, {
     token: staffA.token,
-    body: { bookingId: bookingB.id },
+    body: { qrPayload: qrPayloadB },
   })).status, 403);
   assert.equal((await request('GET', `/attendees/${attendeeA.user.id}/tickets`, {
     token: staffA.token,
@@ -180,13 +189,13 @@ test('authorization scopes organizer, attendee, and staff actions to their own d
 
   const scan = await request('POST', `/events/${eventA.id}/scan`, {
     token: staffA.token,
-    body: { bookingId: bookingA.id },
+    body: { qrPayload: qrPayloadA },
   });
   assert.equal(scan.status, 200);
   assert.equal((await scan.json()).booking.status, 'checked_in');
   assert.equal((await request('POST', `/events/${eventA.id}/scan`, {
     token: staffA.token,
-    body: { bookingId: bookingA.id },
+    body: { qrPayload: qrPayloadA },
   })).status, 409);
 
   const updatedOwnTickets = await request('GET', `/attendees/${attendeeA.user.id}/tickets`, {

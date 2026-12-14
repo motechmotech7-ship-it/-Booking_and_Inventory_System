@@ -455,3 +455,16 @@ of `>= quantity`. I changed the check and told the AI why. The demo now refuses
 Bayo's request.
 
 **How I verified it:** Ran `npm run demo`; Bayo's request for 2 of 1 prints `SOLD_OUT`.
+
+### 2026-12-13 | Build 9 | Signed ticket payload and Naira display
+
+**What I asked:**
+"Build every missing prompt" and use Nigerian Naira for the checkout display.
+
+**What came back:**
+A signed ticket payload module using HMAC-SHA256, paid-ticket payloads in the ticket API, an atomic SQLite check-in transaction, and staff scanner UI/API changes that accept `qrPayload`. Added first-check-in timestamp storage and Naira formatting.
+
+**What was wrong with it (or "nothing") and what I changed:**
+The existing staff scanner accepted a raw booking ID. It was changed to verify a signed payload, event match, expiry, and ticket state before check-in. The UI now displays the signed payload for paid tickets, and cancelled/refunded/repeated scans are rejected.
+
+**How I verified it:** `npm test` passed 76 tests; signed-payload tests passed tampering and expiry checks; authorization tests passed role, ownership, wrong-event, successful, and repeated-scan cases.

@@ -731,7 +731,7 @@ function renderCheckout(shouldFocus = true) {
   const form = element('form', 'payment-form');
   form.noValidate = true;
   form.setAttribute('aria-labelledby', 'payment-title');
-  form.append(element('h2', '', 'Mock card payment'));
+  form.append(element('h2', '', 'Mock Nigerian card payment'));
   form.lastElementChild.id = 'payment-title';
   const cardNumber = makePaymentField({
     id: 'card-number',
@@ -741,7 +741,7 @@ function renderCheckout(shouldFocus = true) {
     autocomplete: 'cc-number',
     inputMode: 'numeric',
     maxLength: 23,
-    hintText: 'For a successful mock payment, use 4242 4242 4242 4242.',
+    hintText: 'NGN mock payment: use 4242 4242 4242 4242 for success.',
   });
   cardNumber.input.placeholder = '4242 4242 4242 4242';
   cardNumber.input.pattern = '[0-9 ]{16,23}';
@@ -1007,6 +1007,12 @@ async function renderTickets(shouldFocus = true, version = routeVersion) {
       element('p', '', `Check-in: ${ticket.checkInStatus.replaceAll('_', ' ')}`),
       element('p', 'summary-total', formatMoney(ticket.amount)),
     );
+    if (ticket.qrPayload) {
+      const qrLabel = element('p', 'field-hint', 'Signed ticket payload');
+      const qrPayload = element('code', 'qr-payload', ticket.qrPayload);
+      qrPayload.style.wordBreak = 'break-all';
+      card.append(qrLabel, qrPayload);
+    }
     if (ticket.status === 'waitlist_offered') {
       card.append(element(
         'p',
@@ -1322,17 +1328,17 @@ function renderStaffScanner(shouldFocus = true) {
   section.append(
     element('p', 'eyebrow', 'Entry desk'),
     element('h1', '', 'Scan a ticket.'),
-    element('p', 'section-intro', 'Enter the event ID and booking ID. Only assigned events can be checked in.'),
+    element('p', 'section-intro', 'Enter the event ID and signed ticket payload. Only assigned events can be checked in.'),
     element('p', 'field-hint', `Share this staff account ID with the event organizer: ${user.id}`),
   );
   const form = element('form', 'account-form');
   const eventId = makeLabeledInput('scan-event-id', 'Event ID');
-  const bookingId = makeLabeledInput('scan-booking-id', 'Booking ID');
+  const qrPayload = makeLabeledInput('scan-qr-payload', 'Signed ticket payload');
   const message = element('p', 'booking-message');
   message.setAttribute('role', 'status');
   const submit = element('button', 'filter-button', 'Check in ticket');
   submit.type = 'submit';
-  form.append(eventId.label, eventId.error, bookingId.label, bookingId.error, message, submit);
+  form.append(eventId.label, eventId.error, qrPayload.label, qrPayload.error, message, submit);
   form.addEventListener('submit', async (event) => {
     event.preventDefault();
     message.textContent = '';
@@ -1340,7 +1346,7 @@ function renderStaffScanner(shouldFocus = true) {
     submit.disabled = true;
     submit.textContent = 'Checking ticket…';
     try {
-      const booking = await scanTicket(eventId.input.value.trim(), bookingId.input.value.trim());
+      const booking = await scanTicket(eventId.input.value.trim(), qrPayload.input.value.trim());
       message.textContent = `Ticket checked in. Booking status: ${booking.status}.`;
       message.classList.add('success');
     } catch (error) {

@@ -18,6 +18,7 @@ import {
 import { BOOKING_ACTIONS, transitionBookingState } from '../domain/bookingLifecycle.js';
 import { createSystemClock, timestampToISOString } from '../clock.js';
 import { calculateRefundCents, validateEventStartAt } from '../domain/refundPolicy.js';
+import { createTicketPayload, verifyTicketPayload } from '../security/ticketSigning.js';
 
 export const WAITLIST_OFFER_DURATION_MS = 60 * 1000;
 const BOOKING_HOLD_DURATION_MS = 15 * 60 * 1000;
@@ -47,7 +48,7 @@ function unknownResource(code, message) {
 
 export function createTicketingService(
   repositories,
-  { paymentProcessor, clock = createSystemClock() } = {},
+  { paymentProcessor, clock = createSystemClock(), ticketSecret = process.env.AUTH_SECRET } = {},
 ) {
   if (!clock || typeof clock.now !== 'function') {
     throw new TypeError('Ticketing service requires a Clock with now().');
@@ -232,7 +233,7 @@ export function createTicketingService(
       bookingId,
       amount: input.amount,
       status: 'paid',
-      method: 'mock',
+      method: 'mock-ngn',
     }, timestampToISOString(now));
     if (!result) {
       throw new DomainError(INVALID_STATE_TRANSITION, 'Payment is not allowed after the booking hold expires.');
@@ -400,20 +401,36 @@ export function createTicketingService(
     return repositories.staffAssignments.remove(eventId, staffId);
   }
 
-  async function scanTicket(eventId, bookingId, staffId) {
+  async function scanTicket(eventId, qrPayload, staffId) {
     const event = await repositories.events.findById(eventId);
     if (!event) unknownResource(EVENT_NOT_FOUND, `Event not found: ${eventId}`);
+    if (!ticketSecret) throw new DomainError(INVALID_ARGUMENT, 'Ticket signing is not configured.');
     if (!await repositories.staffAssignments.isAssigned(eventId, staffId)) {
       throw new DomainError(FORBIDDEN, 'You are not assigned to scan tickets for this event.');
     }
 
-    const booking = await repositories.bookings.findById(bookingId);
-    if (!booking) unknownResource(BOOKING_NOT_FOUND, `Booking not found: ${bookingId}`);
-    if (booking.eventId !== eventId) {
+    const now = assertClockNow();
+    const payload = verifyTicketPayload(qrPayload, ticketSecret, now);
+    if (!payload) {
+      throw new DomainError(INVALID_ARGUMENT, 'Ticket signature is invalid or the ticket has expired.');
+    }
+    if (payload.eventId !== eventId) {
       throw new DomainError(FORBIDDEN, 'You can only scan tickets for your assigned event.');
     }
-    const status = transitionBookingState(booking.status, BOOKING_ACTIONS.CHECK_IN);
-    return repositories.bookings.save({ ...booking, status });
+
+    const booking = await repositories.bookings.findById(payload.ticketId);
+    if (!booking) unknownResource(BOOKING_NOT_FOUND, `Booking not found: ${payload.ticketId}`);
+    if (booking.status !== 'paid' && booking.status !== 'checked_in') {
+      throw new DomainError(INVALID_STATE_TRANSITION, 'This ticket is cancelled, refunded, or not paid.');
+    }
+    const checkedIn = await repositories.bookings.checkIn(payload.ticketId, eventId, timestampToISOString(now));
+    if (!checkedIn) {
+      throw new DomainError(INVALID_STATE_TRANSITION, 'This ticket cannot be checked in.');
+    }
+    if (checkedIn.alreadyCheckedIn) {
+      throw new DomainError(INVALID_STATE_TRANSITION, 'This ticket has already been checked in.');
+    }
+    return checkedIn.booking;
   }
 
   async function getTickets(attendeeId) {
@@ -424,6 +441,14 @@ export function createTicketingService(
     for (const booking of bookings) {
       const event = await repositories.events.findById(booking.eventId);
       const tier = await repositories.ticketTiers.findById(booking.ticketTierId);
+      const qrPayload = (booking.status === 'paid' || booking.status === 'checked_in')
+        && ticketSecret
+        ? createTicketPayload({
+            ticketId: booking.id,
+            eventId: booking.eventId,
+            expiresAt: event?.startAt ?? event?.date,
+          }, ticketSecret)
+        : null;
       tickets.push({
         bookingId: booking.id,
         eventId: booking.eventId,
@@ -437,6 +462,8 @@ export function createTicketingService(
         status: booking.status,
         expiresAt: booking.expiresAt,
         checkInStatus: booking.status === 'checked_in' ? 'checked_in' : 'not_checked_in',
+        checkedInAt: booking.checkedInAt,
+        qrPayload,
       });
     }
     return tickets;

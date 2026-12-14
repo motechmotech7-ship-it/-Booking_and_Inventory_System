@@ -1,6 +1,6 @@
-const currencyFormatter = new Intl.NumberFormat(undefined, {
+const currencyFormatter = new Intl.NumberFormat('en-NG', {
   style: 'currency',
-  currency: 'GBP',
+  currency: 'NGN',
 });
 
 export function formatMoney(cents) {

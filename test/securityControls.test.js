@@ -54,8 +54,8 @@ test('login and scan endpoints return 429 with Retry-After when limited', async 
   assert.ok(Number(loginLimited.headers.get('retry-after')) >= 1);
   assert.equal((await loginLimited.json()).error.code, 'RATE_LIMITED');
 
-  assert.equal((await post('/events/event-1/scan', { bookingId: 'ticket-1' })).status, 401);
-  const scanLimited = await post('/events/event-1/scan', { bookingId: 'ticket-1' });
+  assert.equal((await post('/events/event-1/scan', { qrPayload: 'ticket-1.signature' })).status, 401);
+  const scanLimited = await post('/events/event-1/scan', { qrPayload: 'ticket-1.signature' });
   assert.equal(scanLimited.status, 429);
   assert.ok(Number(scanLimited.headers.get('retry-after')) >= 1);
 });

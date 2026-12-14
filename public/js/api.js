@@ -231,10 +231,10 @@ export async function unassignStaff(eventId, staffId) {
   });
 }
 
-export async function scanTicket(eventId, bookingId) {
+export async function scanTicket(eventId, qrPayload) {
   const { booking } = await request(`/events/${encodeURIComponent(eventId)}/scan`, {
     method: 'POST',
-    body: { bookingId },
+    body: { qrPayload },
   });
   return booking;
 }

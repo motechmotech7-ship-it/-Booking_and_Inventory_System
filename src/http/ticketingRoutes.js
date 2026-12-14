@@ -178,10 +178,10 @@ export function createTicketingRouteHandler(service, auth) {
       if (scanMatch && request.method === 'POST') {
         const user = auth.requireRole(request, ['staff']);
         const body = await readJsonBody(request);
-        assertExactFields(body, ['bookingId'], ['bookingId']);
+        assertExactFields(body, ['qrPayload'], ['qrPayload']);
         const booking = await service.scanTicket(
           decodeURIComponent(scanMatch[1]),
-          body.bookingId,
+          body.qrPayload,
           user.id,
         );
         sendJson(response, 200, { booking });

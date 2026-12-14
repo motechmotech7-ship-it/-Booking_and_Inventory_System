@@ -46,6 +46,11 @@ export function createSqliteRepositories(databasePath) {
     };
   }
 
+  const bookingColumns = database.prepare('PRAGMA table_info(bookings)').all();
+  if (!bookingColumns.some((column) => column.name === 'checked_in_at')) {
+    database.exec('ALTER TABLE bookings ADD COLUMN checked_in_at TEXT');
+  }
+
   function bookingRowToValue(row) {
     if (!row) return null;
     return {
@@ -58,6 +63,7 @@ export function createSqliteRepositories(databasePath) {
       status: row.status,
       expiresAt: row.expires_at,
       promotedBooking: row.promoted_booking,
+      checkedInAt: row.checked_in_at ?? null,
     };
   }
 
@@ -323,16 +329,57 @@ export function createSqliteRepositories(databasePath) {
     async findById(id) {
       const row = database.prepare(`
         SELECT id, event_id, attendee_id, ticket_tier_id, quantity,
-               amount_cents, status, expires_at, promoted_booking
+               amount_cents, status, expires_at, promoted_booking, checked_in_at
         FROM bookings
         WHERE id = ?
       `).get(id);
       return bookingRowToValue(row);
     },
+    async checkIn(id, eventId, checkedInAt) {
+      database.exec('BEGIN IMMEDIATE');
+      try {
+        const row = database.prepare(`
+          SELECT id, event_id, attendee_id, ticket_tier_id, quantity,
+                 amount_cents, status, expires_at, promoted_booking, checked_in_at
+          FROM bookings WHERE id = ? AND event_id = ?
+        `).get(id, eventId);
+        if (!row) {
+          database.exec('ROLLBACK');
+          return null;
+        }
+        if (row.status === 'checked_in') {
+          database.exec('COMMIT');
+          return { booking: bookingRowToValue(row), alreadyCheckedIn: true };
+        }
+        if (row.status !== 'paid') {
+          database.exec('ROLLBACK');
+          return { booking: bookingRowToValue(row), alreadyCheckedIn: false };
+        }
+        const result = database.prepare(`
+          UPDATE bookings
+          SET status = 'checked_in', checked_in_at = COALESCE(checked_in_at, ?)
+          WHERE id = ? AND event_id = ? AND status = 'paid'
+        `).run(checkedInAt, id, eventId);
+        if (result.changes !== 1) {
+          database.exec('ROLLBACK');
+          return null;
+        }
+        const updated = database.prepare(`
+          SELECT id, event_id, attendee_id, ticket_tier_id, quantity,
+                 amount_cents, status, expires_at, promoted_booking, checked_in_at
+          FROM bookings WHERE id = ?
+        `).get(id);
+        database.exec('COMMIT');
+        return { booking: bookingRowToValue(updated), alreadyCheckedIn: false };
+      } catch (error) {
+        database.exec('ROLLBACK');
+        throw error;
+      }
+    },
     async list(predicate = () => true) {
       const rows = database.prepare(`
         SELECT id, event_id, attendee_id, ticket_tier_id, quantity,
-               amount_cents, status, expires_at, promoted_booking
+               amount_cents, status, expires_at, promoted_booking, checked_in_at
         FROM bookings
         WHERE 1 = ?
       `).all(1);

@@ -96,14 +96,10 @@ root. The tests report a passing scenario when the assertions succeed.
    the scan and verifies it is rejected (`409`). It also verifies unauthorized
    staff/event combinations are refused.
 
-   **QR forgery limitation:** the current scan endpoint receives a `bookingId`
-   (`POST /events/:eventId/scan`); it does not yet verify a signed QR payload.
-   A made-up or nonexistent ID is rejected as an unknown booking, and an ID for
-   a different event is refused, but that is not cryptographic forgery
-   protection. Do not present an edited/copied booking ID as a forged QR
-   rejection or use this endpoint as proof of signed-ticket security. Signed QR
-   payload verification must be implemented before that part of the demo can
-   honestly claim forged tickets are rejected.
+   **Signed QR payload:** paid tickets include an HMAC-SHA256 signed payload.
+   Staff scan `POST /events/:eventId/scan` with `{ "qrPayload": "..." }`.
+   Invalid signatures, expired payloads, wrong-event payloads, repeated scans,
+   and cancelled/refunded tickets are rejected.
 
 ## Frontend
 
@@ -167,8 +163,9 @@ organizer assigns staff with `PUT /events/:eventId/staff/:staffId` and removes
 an assignment with `DELETE` on the same path. Attendees can book and manage
 only their own bookings and tickets. Staff can only scan paid bookings for
 events to which an organizer has assigned them, using
-`POST /events/:eventId/scan` with `{ "bookingId" }`; a successful scan marks
-the booking checked in. Unauthenticated protected requests return 401, while
+`POST /events/:eventId/scan` with `{ "qrPayload": "..." }`. The payload is
+HMAC-SHA256 signed and includes the ticket ID, event ID, and ticket expiry.
+A successful scan marks the booking checked in atomically. Unauthenticated protected requests return 401, while
 authenticated requests outside the caller's role or ownership scope return 403.
 
 Security response headers: `Content-Security-Policy` restricts executable and
